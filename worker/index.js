@@ -178,7 +178,15 @@ export default {
     if (url.pathname !== "/api/health" && request.method !== "POST") return json({ error: "Method not allowed" }, 405, cors);
     if (!await authorize(request, env)) return json({ error: "アクセスが許可されていません。アクセス用パスワードを確認してください。" }, 401, cors);
     if (url.pathname === "/api/health") {
-      return json({ ok: true, modelConfigured: Boolean(env.OPENAI_MODEL), apiKeyConfigured: Boolean(env.OPENAI_API_KEY) }, 200, cors);
+      const modelConfigured = Boolean(env.OPENAI_MODEL);
+      const apiKeyConfigured = Boolean(env.OPENAI_API_KEY);
+      const configured = modelConfigured && apiKeyConfigured;
+      return json({
+        ok: configured,
+        modelConfigured: modelConfigured,
+        apiKeyConfigured: apiKeyConfigured,
+        error: configured ? null : "WorkerにOPENAI_MODELまたはOPENAI_API_KEYが設定されていません。"
+      }, 200, cors);
     }
     if (!env.OPENAI_API_KEY || !env.OPENAI_MODEL) return json({ error: "WorkerにOPENAI_API_KEYまたはOPENAI_MODELが設定されていません。" }, 503, cors);
     try {

@@ -315,7 +315,7 @@ async function sendMessage(event, characterId) {
     const character = values[0].find(c => c.id === characterId);
     if (!character) throw new Error("キャラクターが見つかりません。");
     const sources = await retrieveSources(characterId, content);
-    const history = current.slice(-14).map(m => ({ role: m.role, content: m.content }));
+    const history = current.slice(0, -1).slice(-14).map(m => ({ role: m.role, content: m.content }));
     const payload = await callAi("/api/chat", {
       characterName: character.name,
       note: character.note || "",

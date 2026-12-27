@@ -47,7 +47,7 @@
         <div class="settings-card"><div><h3>データのバックアップ</h3><p>キャラクター情報と読み込んだ資料をJSONファイルとして書き出します。</p></div><button id="export-data" class="secondary-button">バックアップを書き出す</button></div>
         <div class="settings-card"><div><h3>バックアップの復元</h3><p>以前に書き出したバックアップファイルを読み込みます。</p></div><label class="secondary-button file-button">ファイルを選択<input id="import-data" type="file" accept=".json,application/json" hidden></label></div>
         <div class="settings-card"><div><h3>保存について</h3><p>現在、データはブラウザのIndexedDBに保存されます。ブラウザのデータ削除や端末故障に備えて、定期的にバックアップしてください。</p></div><span class="status-tag">端末内保存</span></div>
-        <div class="settings-card"><div><h3>AI接続</h3><p>AI分析・会話機能は、APIキーを安全に扱うサーバー側接続を準備してから有効化します。</p></div><span class="status-tag muted">準備中</span></div>
+        <div class="settings-card ai-settings"><div><h3>AI分析サーバー</h3><p>Cloudflare WorkerのURLとアクセス用パスワードを設定します。OpenAI APIキーはWorker側のSecretに保存し、この画面には入力しません。</p><label class="field-label" for="ai-endpoint">Worker URL</label><input id="ai-endpoint" class="text-input" type="url" placeholder="https://your-worker.workers.dev"><label class="field-label" for="ai-token">アクセス用パスワード</label><input id="ai-token" class="text-input" type="password" autocomplete="off" placeholder="Workerに設定したAPP_ACCESS_TOKEN"><button id="save-ai-config" class="secondary-button">AI接続設定を保存</button></div><span class="status-tag muted">分析機能・試験版</span></div>
       </section>
     </main>
   </div>

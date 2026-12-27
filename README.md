@@ -67,3 +67,22 @@ Cloudflareのレート制限機能を設定できる場合は、Workerの利用�
 ## 開発方針
 
 優先順位は、(1)テキスト資料の理解、(2)人格の一貫した会話、(3)長期記憶と資料検索の精度改善、(4)画像・動画の理解、(5)2D・3D表示です。Supabaseなどのクラウドデータベースは初期構成では使用しません。
+
+## Workerの自動デプロイ
+
+Workerのコードは `worker/index.js` で管理し、GitHub ActionsからCloudflareへ自動デプロイします。
+
+初回のみ、GitHubリポジトリの Settings → Secrets and variables → Actions → New repository secret に次の2つを登録してください。
+
+- `CLOUDFLARE_API_TOKEN`: Cloudflareで作成した、対象アカウントのWorkers Scripts編集権限を持つAPIトークン
+- `CLOUDFLARE_ACCOUNT_ID`: Cloudflareダッシュボードに表示されるアカウントID
+
+登録後、Actionsの「Deploy Character Room Worker」を手動実行するか、`worker/`、`wrangler.toml`、デプロイworkflowの変更をmainへpushすると自動デプロイされます。APIトークンはGitHub Secretにだけ保存し、チャット・ソースコード・通常の環境変数には書かないでください。
+
+Worker側には別途、CloudflareのSettings → Variables and Secretsで次を設定します。
+
+- Secret `OPENAI_API_KEY`
+- Secret `APP_ACCESS_TOKEN`
+- Variable `OPENAI_MODEL`
+
+`ALLOWED_ORIGINS` は `wrangler.toml` で設定済みです。OpenAI APIキーの利用にはChatGPTの月額プランとは別の料金が発生します。利用開始前に保護者と費用・利用条件を確認してください。

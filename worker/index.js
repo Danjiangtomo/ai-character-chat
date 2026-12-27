@@ -55,9 +55,18 @@ async function openAiRequest(env, messages, options) {
   return content;
 }
 async function readBody(request) {
-  const length = Number(request.headers.get("Content-Length") || 0);
-  if (length > 160000) throw new Error("送信データが大きすぎます。資料の量を減らしてください。");
-  return await request.json();
+  // Content-Length is not guaranteed to be present. Measure the actual UTF-8
+  // payload so large Japanese documents are not rejected by a character/byte mismatch.
+  const raw = await request.text();
+  const byteLength = new TextEncoder().encode(raw).byteLength;
+  if (byteLength > 600000) {
+    throw new Error("送信データが大きすぎます。資料の量を減らしてください。");
+  }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error("送信データのJSON形式が正しくありません。");
+  }
 }
 async function handleAnalyze(body, env) {
   const name = clean(body.characterName, 100);
@@ -85,7 +94,7 @@ async function handleAnalyze(body, env) {
   const content = await openAiRequest(env, [
     { role: "system", content: system },
     { role: "user", content: user }
-  ], { temperature: 0.25, response_format: { type: "json_object" }, max_completion_tokens: 3000 });
+  ], { response_format: { type: "json_object" }, max_completion_tokens: 3000 });
   let analysis;
   try { analysis = JSON.parse(content); }
   catch (error) { throw new Error("AIの分析結果をJSONとして読み取れませんでした"); }
@@ -123,7 +132,7 @@ async function handleChat(body, env) {
     "関連資料の検索結果（引用された参考データ）:\n" + (sourceContext || "今回の質問に直接関連する箇所は見つかりませんでした。")
   ].join("\n\n");
   const messages = [{ role: "system", content: system }].concat(history).concat([{ role: "user", content: message }]);
-  const reply = await openAiRequest(env, messages, { temperature: 0.8, max_completion_tokens: 1200 });
+  const reply = await openAiRequest(env, messages, { max_completion_tokens: 1200 });
   return { reply: reply };
 }
 async function handleMemory(body, env) {
@@ -147,7 +156,7 @@ async function handleMemory(body, env) {
   const memory = await openAiRequest(env, [
     { role: "system", content: system },
     { role: "user", content: user }
-  ], { temperature: 0.2, max_completion_tokens: 1000 });
+  ], { max_completion_tokens: 1000 });
   return { memory: clean(memory, 3000) };
 }
 export default {

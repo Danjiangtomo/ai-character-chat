@@ -33,8 +33,8 @@ async function analyzeCharacter(characterId) {
     const character = characters.find(c => c.id === characterId);
     const related = documents.filter(d => d.characterId === characterId);
     if (!related.length) throw new Error("分析する資料がありません。先にTXT・MD・JSON・CSV資料を追加してください。");
-    const sourceText = related.map(d => `【資料: ${d.name}】\\n${d.text || ""}`).join("\\n\\n").slice(0, 70000);
-    const response = await fetch(config.endpoint.replace(/\\/$/, "") + "/api/analyze", {
+    const sourceText = related.map(d => `【資料: ${d.name}】\n${d.text || ""}`).join("\n\n").slice(0, 70000);
+    const response = await fetch(config.endpoint.replace(/\/$/, "") + "/api/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + config.token },
       body: JSON.stringify({ characterName: character.name, note: character.note || "", sourceText })
@@ -172,7 +172,7 @@ const tokenInput = $("#ai-token");
 if (endpointInput) endpointInput.value = localStorage.getItem("cr-ai-endpoint") || "";
 if (tokenInput) tokenInput.value = localStorage.getItem("cr-ai-token") || "";
 $("#save-ai-config")?.addEventListener("click", () => {
-  localStorage.setItem("cr-ai-endpoint", endpointInput.value.trim().replace(/\\/$/, ""));
+  localStorage.setItem("cr-ai-endpoint", endpointInput.value.trim().replace(/\/$/, ""));
   localStorage.setItem("cr-ai-token", tokenInput.value.trim());
   toast("AI接続設定をこの端末に保存しました");
 });

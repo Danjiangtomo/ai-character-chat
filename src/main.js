@@ -432,7 +432,9 @@ async function testAiConnection() {
   status.textContent = "接続を確認しています…";
   try {
     const result = await callAi("/api/health", {});
-    status.textContent = result.ok ? "接続できました。AI分析・会話を利用できます。" : "Workerから正常な応答がありません。";
+    status.textContent = result.ok
+      ? "接続できました。AI分析・会話を利用できます。"
+      : (result.error || "WorkerにAIモデル名またはAPIキーが設定されていません。");
     toast(status.textContent);
   } catch (error) {
     status.textContent = error.message;

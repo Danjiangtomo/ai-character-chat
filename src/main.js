@@ -4,6 +4,55 @@ const $ = (selector) => document.querySelector(selector);
 let db;
 let stagedFiles = [];
 
+function renderAnalysis(a) {
+  if (!a) return "";
+  const sections = [
+    ["性格", a.personality], ["価値観・信念", a.values], ["感情表現", a.emotional_style],
+    ["対人距離", a.relationship_style], ["反応傾向", a.response_patterns],
+    ["話し方", a.speech_style], ["一人称・二人称", a.pronouns],
+    ["口癖・特徴的な表現", a.catchphrases], ["再現時の注意点", a.roleplay_guidance]
+  ];
+  return sections.map(([label, value]) => value ? `<div class="analysis-item"><strong>${escapeHtml(label)}</strong><p>${escapeHtml(Array.isArray(value) ? value.join("、") : value)}</p></div>` : "").join("") +
+    (a.uncertainties?.length ? `<div class="analysis-item"><strong>不確かな点・推定</strong><p>${escapeHtml(a.uncertainties.join("、"))}</p></div>` : "");
+}
+function getAiConfig() {
+  return { endpoint: localStorage.getItem("cr-ai-endpoint") || "", token: localStorage.getItem("cr-ai-token") || "" };
+}
+async function analyzeCharacter(characterId) {
+  const button = $("#analyze-character");
+  const result = $("#analysis-result");
+  const config = getAiConfig();
+  if (!config.endpoint || !config.token) {
+    toast("先に設定・バックアップでAI接続先を設定してください");
+    $("#detail-dialog").close(); showView("settings"); return;
+  }
+  button.disabled = true; button.textContent = "分析中…";
+  result.textContent = "資料を読み込み、人格プロフィールを作成しています。";
+  try {
+    const [characters, documents] = await Promise.all([allCharacters(), allDocuments()]);
+    const character = characters.find(c => c.id === characterId);
+    const related = documents.filter(d => d.characterId === characterId);
+    if (!related.length) throw new Error("分析する資料がありません。先にTXT・MD・JSON・CSV資料を追加してください。");
+    const sourceText = related.map(d => `【資料: ${d.name}】\\n${d.text || ""}`).join("\\n\\n").slice(0, 70000);
+    const response = await fetch(config.endpoint.replace(/\\/$/, "") + "/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + config.token },
+      body: JSON.stringify({ characterName: character.name, note: character.note || "", sourceText })
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || `AI接続に失敗しました（${response.status}）`);
+    character.analysis = payload.analysis;
+    character.analysisUpdatedAt = new Date().toISOString();
+    await saveRecord("characters", character);
+    result.innerHTML = renderAnalysis(character.analysis);
+    toast("人格分析が完了しました");
+  } catch (error) {
+    result.textContent = error.message || "分析に失敗しました";
+    toast(error.message || "分析に失敗しました");
+  } finally {
+    button.disabled = false; button.textContent = "人格を再分析する";
+  }
+}
 function openDatabase() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -76,9 +125,10 @@ async function openCharacter(characterId) {
   $("#detail-content").innerHTML = `<div class="modal-head"><div><p class="eyebrow">CHARACTER PROFILE</p><h2>${escapeHtml(c.name)}</h2></div><button class="icon-button" id="detail-close">×</button></div>
   <div class="detail-body"><p>${escapeHtml(c.note || "キャラクターのメモはまだありません。")}</p>
   <div class="detail-section"><h3>登録資料（${related.length}件）</h3>${related.length ? related.map(d => `<p>▤ ${escapeHtml(d.name)} — ${(d.text || "").length.toLocaleString("ja-JP")}文字</p>`).join("") : "<p>資料はまだ登録されていません。</p>"}</div>
-  <div class="detail-section"><h3>人格分析</h3><p>${c.analysis ? "分析データがあります。" : "まだ分析されていません。AI接続機能を実装後、ここから分析できるようになります。"}</p></div>
+  <div class="detail-section"><h3>人格分析</h3><p>${c.analysis ? "分析済みです。再分析すると内容を更新できます。" : "登録資料をもとに、性格・価値観・話し方・反応傾向を分析します。"}</p><button class="primary-button" id="analyze-character">${c.analysis ? "人格を再分析する" : "資料から人格を分析する"}</button><div id="analysis-result" class="analysis-result">${c.analysis ? renderAnalysis(c.analysis) : ""}</div><p class="form-note">分析時には登録資料のテキストがAIサービスへ送信されます。</p></div>
   <div class="detail-actions"><button class="secondary-button" id="delete-character">このキャラクターを削除</button></div></div>`;
   $("#detail-dialog").showModal();
+  $("#analyze-character").onclick = () => analyzeCharacter(c.id);
   $("#detail-close").onclick = () => $("#detail-dialog").close();
   $("#delete-character").onclick = async () => {
     if (!confirm("このキャラクターと関連資料を削除しますか？")) return;
@@ -117,6 +167,15 @@ $("#source-files").onchange = event => {
 };
 $("#character-form").addEventListener("submit", createCharacter);
 $("#export-data").onclick = exportBackup;
+const endpointInput = $("#ai-endpoint");
+const tokenInput = $("#ai-token");
+if (endpointInput) endpointInput.value = localStorage.getItem("cr-ai-endpoint") || "";
+if (tokenInput) tokenInput.value = localStorage.getItem("cr-ai-token") || "";
+$("#save-ai-config")?.addEventListener("click", () => {
+  localStorage.setItem("cr-ai-endpoint", endpointInput.value.trim().replace(/\\/$/, ""));
+  localStorage.setItem("cr-ai-token", tokenInput.value.trim());
+  toast("AI接続設定をこの端末に保存しました");
+});
 $("#import-data").onchange = async event => {
   const file = event.target.files[0]; if (!file) return;
   try { await importBackup(file); } catch (error) { toast(error.message || "復元に失敗しました"); }

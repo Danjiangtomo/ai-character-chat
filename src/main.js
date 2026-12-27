@@ -73,7 +73,10 @@ async function callAi(path, body) {
 function showView(name) {
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
   document.querySelectorAll(".nav-item").forEach(v => v.classList.toggle("active", v.dataset.view === name));
-  if (name === "library") renderLibrary();
+  if (name === "library") {
+    activeCharacterId = null;
+    renderLibrary();
+  }
 }
 async function renderCharacters() {
   const chars = await allCharacters();
@@ -334,7 +337,17 @@ async function sendMessage(event, characterId) {
     status.textContent = "";
     await maybeUpdateMemory(character, updated);
   } catch (error) {
-    status.textContent = error.message || "返答に失敗しました。";
+    // Roll back unanswered turns and restore the draft for a clean retry.
+    try {
+      await deleteRecord("messages", userMessage.id);
+      const remaining = (await allMessages()).filter(m => m.characterId === characterId)
+        .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+      renderMessages(remaining);
+    } catch (storageError) {
+      console.error("Failed to roll back unanswered message", storageError);
+    }
+    input.value = content;
+    status.textContent = error.message || "返答に失敗しました。入力内容は復元されています。";
     toast(status.textContent);
   } finally {
     send.disabled = false;

@@ -261,7 +261,8 @@ async function openCharacter(characterId) {
       '<p class="form-note">送信したメッセージと、関連度の高い資料の一部がAIサービスへ送られます。会話履歴と長期記憶はこの端末に保存されます。</p>' +
     '</section>';
   renderMessages(messages);
-  $("#detail-dialog").showModal();
+  const detailDialog = $("#detail-dialog");
+  if (!detailDialog.open) detailDialog.showModal();
   $("#detail-close").onclick = () => $("#detail-dialog").close();
   document.querySelectorAll("[data-detail-tab]").forEach(button => button.onclick = () => switchDetailTab(button.dataset.detailTab));
   $("#analyze-character").onclick = () => analyzeCharacter(characterId);

@@ -343,7 +343,8 @@ async function sendMessage(event, characterId) {
 }
 async function maybeUpdateMemory(character, messages) {
   const userCount = messages.filter(m => m.role === "user").length;
-  if (!userCount || userCount % 8 !== 0) return;
+  const summarizedCount = Number(character.memoryMessageCount || 0);
+  if (!userCount || userCount - summarizedCount < 8) return;
   const status = $("#chat-status");
   if (status) status.textContent = "会話の長期記憶を整理しています…";
   try {
@@ -354,6 +355,7 @@ async function maybeUpdateMemory(character, messages) {
     });
     if (payload.memory) {
       character.memorySummary = payload.memory;
+      character.memoryMessageCount = userCount;
       character.memoryUpdatedAt = new Date().toISOString();
       await saveRecord("characters", character);
     }

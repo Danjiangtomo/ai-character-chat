@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <meta name="description" content="自分だけのAIキャラクターと会話するためのアプリ">
+  <title>Character Room</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="./"><span class="brand-mark">C</span><span>Character Room</span></a>
+      <div class="side-label">WORKSPACE</div>
+      <button class="nav-item active" data-view="characters"><span>▦</span> キャラクター</button>
+      <button class="nav-item" data-view="library"><span>▤</span> 資料ライブラリ</button>
+      <button class="nav-item" data-view="settings"><span>⚙</span> 設定・バックアップ</button>
+      <div class="sidebar-bottom"><span class="local-dot"></span> データはこの端末に保存</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">C</span> Character Room</div>
+        <div class="privacy-pill"><span class="local-dot"></span> ローカル保存モード</div>
+      </header>
+      <section id="view-characters" class="view active">
+        <div class="page-heading">
+          <div><p class="eyebrow">YOUR PRIVATE SPACE</p><h1>キャラクター</h1><p class="subheading">資料から人格を分析して、自分だけの会話相手を作成。</p></div>
+          <button id="new-character" class="primary-button">＋ キャラクターを追加</button>
+        </div>
+        <div class="welcome-panel">
+          <div class="welcome-copy"><span class="panel-kicker">START YOUR STORY</span><h2>好きなキャラクターを、<br>もっと深く理解する。</h2><p>セリフ集や設定資料を読み込ませると、AIが性格や話し方の特徴を整理します。</p></div>
+          <div class="orb" aria-hidden="true"><span>✦</span></div>
+        </div>
+        <div class="section-heading"><div><h2>登録済みキャラクター</h2><p>この端末に保存されているキャラクター</p></div><span id="character-count" class="count">0</span></div>
+        <div id="character-grid" class="character-grid"></div>
+        <div id="empty-state" class="empty-state"><div class="empty-icon">✧</div><h3>まだキャラクターがいません</h3><p>最初のキャラクターを登録して、資料の分析を始めましょう。</p><button class="secondary-button" id="empty-add">キャラクターを作成する</button></div>
+      </section>
+      <section id="view-library" class="view">
+        <div class="page-heading"><div><p class="eyebrow">YOUR KNOWLEDGE</p><h1>資料ライブラリ</h1><p class="subheading">登録したキャラクターの資料を端末内で管理します。</p></div></div>
+        <div id="library-list" class="library-list"></div>
+        <p class="hint">現在の初期版では、TXT・MD・JSON・CSV形式のテキスト資料を読み込めます。</p>
+      </section>
+      <section id="view-settings" class="view">
+        <div class="page-heading"><div><p class="eyebrow">PREFERENCES</p><h1>設定・バックアップ</h1><p class="subheading">大切なキャラクターデータを管理します。</p></div></div>
+        <div class="settings-card"><div><h3>データのバックアップ</h3><p>キャラクター情報と読み込んだ資料をJSONファイルとして書き出します。</p></div><button id="export-data" class="secondary-button">バックアップを書き出す</button></div>
+        <div class="settings-card"><div><h3>バックアップの復元</h3><p>以前に書き出したバックアップファイルを読み込みます。</p></div><label class="secondary-button file-button">ファイルを選択<input id="import-data" type="file" accept=".json,application/json" hidden></label></div>
+        <div class="settings-card"><div><h3>保存について</h3><p>現在、データはブラウザのIndexedDBに保存されます。ブラウザのデータ削除や端末故障に備えて、定期的にバックアップしてください。</p></div><span class="status-tag">端末内保存</span></div>
+        <div class="settings-card"><div><h3>AI接続</h3><p>AI分析・会話機能は、APIキーを安全に扱うサーバー側接続を準備してから有効化します。</p></div><span class="status-tag muted">準備中</span></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="character-dialog" class="modal">
+    <form id="character-form" method="dialog">
+      <div class="modal-head"><div><p class="eyebrow">NEW CHARACTER</p><h2>キャラクターを追加</h2></div><button type="button" class="icon-button" id="close-dialog" aria-label="閉じる">×</button></div>
+      <label class="field-label" for="character-name">キャラクター名</label>
+      <input id="character-name" class="text-input" maxlength="80" placeholder="例：キャラクターの名前" required>
+      <label class="field-label" for="character-note">メモ（任意）</label>
+      <textarea id="character-note" class="text-input" rows="3" maxlength="1000" placeholder="作品名や、再現したい雰囲気など"></textarea>
+      <label class="field-label" for="source-files">参考資料を追加（任意）</label>
+      <label class="upload-zone"><span class="upload-symbol">＋</span><strong>資料ファイルを選択</strong><small>TXT / MD / JSON / CSV</small><input id="source-files" type="file" accept=".txt,.md,.json,.csv,text/plain,application/json,text/markdown" multiple hidden></label>
+      <div id="selected-files" class="selected-files"></div>
+      <p class="form-note">選択した資料はこのブラウザ内に保存されます。AI分析を行う際は、必要な内容をAIサービスへ送信する仕組みを別途有効にします。</p>
+      <div class="modal-actions"><button type="button" class="secondary-button" id="cancel-dialog">キャンセル</button><button type="submit" class="primary-button">作成する</button></div>
+    </form>
+  </dialog>
+  <dialog id="detail-dialog" class="modal detail-modal">
+    <div id="detail-content"></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
